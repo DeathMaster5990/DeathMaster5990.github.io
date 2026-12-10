@@ -219,6 +219,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;border
       <button type="button" role="tab" class="tab" data-game="ski" aria-selected="true">Fresh Tracks</button>
       <button type="button" role="tab" class="tab" data-game="rumble" aria-selected="false">Rooftop Rumble</button>
       <button type="button" role="tab" class="tab" data-game="music" aria-selected="false">Loop Lab</button>
+      <button type="button" role="tab" class="tab" data-game="summit" aria-selected="false">Deep Cut Summit</button>
     </div>
     <div class="screen" id="screen">
       <div class="cover" id="cover">
@@ -310,6 +311,8 @@ const CONFIG = {
       desc: "A 2-player fighting game on a rooftop, playable in the browser. Attacks, shields, knockouts and respawns, a CPU opponent, controller support, particles and sound. Built with AI help." },
     { year: "2026", name: "Loop Lab", tags: "JavaScript · Web Audio", hue: 280, scene: "music", link: "music/index.html", linkText: "Make a beat",
       desc: "A music maker in the browser. A drum machine, synth bass, lead and keys, plus a guitar that plays from real tabs. Draw melodies with a pencil and they snap to the key, drop in chords, then export your beat as a WAV or share it with a link. Every sound is synthesized in code, no samples." },
+    { year: "2026", name: "Deep Cut Summit", tags: "JavaScript · Canvas", hue: 15, scene: "summit", link: "deep-cut-summit/index.html", linkText: "Play it",
+      desc: "A retro pixel trivia game where the more niche your answer, the higher you climb a mountain. Runs of 10 to 100 questions across 8 categories, speed and streak multipliers, and helpers like Double Jeopardy, Freeze and Rope. Name and dress your own climber." },
     { year: "2025", name: "Weld List Builder", tags: "Python · Excel", hue: 205, scene: "weld",
       desc: "Pulled weld data out of 40 piping isometric drawings and combined it into one master weld list of over 400 welds, along with a combined equipment list." },
     { year: "BUILD", name: "LEGO EV3 Robotics", tags: "Mindstorms EV3 · Robotics", hue: 50, scene: "lift",
@@ -1014,6 +1017,25 @@ const SCENES = {
     }
   },
 
+  summit(t, lt, W, H) {
+    const sky = ["#0a1f24", "#0f2e35", "#174450", "#2b5e66", "#c9845a", "#e8743b"];
+    sky.forEach((c, i) => R(0, i * H / 6, W, H / 6 + 1, c));
+    for (let i = 0; i < 40; i++) if ((Math.floor(t * 2) + i) % 4) R(hash(i, 1) * W, hash(i, 2) * H * 0.35, 3, 3, "#f7ecd9");
+    circ(W * 0.82, H * 0.62, 34, "#ffd23f");
+    const pk = x => { const d = Math.abs(x - W * 0.55) / (W * 0.55); return 90 + d * d * (H - 170) + hash(Math.floor(x / 12), 3) * 14; };
+    for (let x = 0; x < W; x += 12) { const y = pk(x); R(x, y, 12, H - y, "#3d4f5c"); if (y < 160) R(x, y, 12, 14 + (160 - y) * 0.4, "#f7ecd9"); }
+    R(0, H - 40, W, 40, "#24343d");
+    const p = (lt * 0.12) % 1, n = 9, seg = Math.min(n - 1, Math.floor(p * n)), f = p * n - seg;
+    const pt = i => { const w = (1 - i / n) * W * 0.36; return [W * 0.55 + (i % 2 ? w : -w), H - 60 - i * (H - 160) / n]; };
+    for (let i = 0; i < n; i++) { const [a, b] = pt(i), [c, d] = pt(i + 1); for (let k = 0; k < 1; k += 0.05) R(a + (c - a) * k, b + (d - b) * k, 3, 3, "#c98a4b"); }
+    const [a, b] = pt(seg), [c, d] = pt(seg + 1), hx = a + (c - a) * f, hy = b + (d - b) * f;
+    pix(["..hhh..", ".hhhhh.", "..sss..", ".rrrrb.", "rrrrrbb", ".rrrr..", "..p.p..", ".kk.kk."], { h: "#ff5a36", s: "#f2c49b", r: "#ffd23f", b: "#6b3e26", p: "#2b4c7e", k: "#111" }, hx - 14, hy - 34, 4);
+    const r = 1 + Math.floor(hash(Math.floor(lt * 0.8), 9) * 10);
+    rr(24, 22, 260, 44, 4); cx.fillStyle = "#000"; cx.fill();
+    txt("RARITY " + r + "/10  +" + Math.round(Math.pow(r, 1.6) * 12) + " m", 40, 51, 18, "#ffd23f", 700, MONO);
+    txt("THE MORE NICHE, THE HIGHER", W / 2, H - 14, 16, "#f2d0a4", 700, MONO, "center");
+  },
+
   blook(t, lt, W, H) {
     R(0, 0, W, H, "#1d1635");
     rr(70, 70, W - 140, 340, 18); cx.fillStyle = "#2b2150"; cx.fill();
@@ -1054,7 +1076,10 @@ const GAMES = {
     keys: "Controls are shown in the game · best with a keyboard or controller" },
   music: { title: "Loop Lab", kick: "Music maker · Web Audio", src: "music/index.html", tall: true,
     desc: "Make a beat with drums, bass, lead, keys and guitar. Draw melodies with a pencil, write real guitar tabs, then export a WAV.",
-    keys: "SPACE play/stop · draw notes with the pencil · type fret numbers on the tab" }
+    keys: "SPACE play/stop · draw notes with the pencil · type fret numbers on the tab" },
+  summit: { title: "Deep Cut Summit", kick: "Pixel trivia climber · Canvas", src: "deep-cut-summit/index.html", tall: true,
+    desc: "Name something in a category. The rarer your answer and the faster you send it, the higher your climber goes.",
+    keys: "Type and press ENTER · Alt+1/2/3 use helpers · click your climber" }
 };
 let gameKey = "ski";
 function showGame(k) {
@@ -1098,6 +1123,7 @@ $("mail").addEventListener("click", () => {
 });
 
 const LOG = [
+  ["Dec 9, 2026", "6:44 PM", "Deep Cut Summit", "New game in the Arcade: a retro pixel trivia climber where the more niche your answer, the higher you climb."],
   ["Nov 7, 2026", "12:30 PM", "Update log", "Added this log so you can see every change to the site and when it happened."],
   ["Nov 7, 2026", "12:19 PM", "Loop Lab music maker", "A music maker built into the Arcade: drum machine, bass, lead and keys synths, a pencil tool that turns drawn lines into notes in key, a real guitar tab editor with chord buttons, WAV export and share links."],
   ["Nov 7, 2026", "11:15 AM", "Mobile friendly", "Swipeable menu on phones, the email now fits the screen, and project previews open right under the project you tap."],

@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deep Cut Summit</title>
+<meta name="claude:search" content="Deep Cut Summit is a retro pixel-art trivia climbing game. Each question asks you to name something in a category, an AI judge checks the answer and rates how rare it is, and rarer, faster answers climb your clickable, nameable pixel climber up a mountain. Runs of 10 to 100 questions, power-ups like Double Jeopardy, and AI-made custom categories.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* VOICE: arcade cabinet at dusk, loud but tidy
+   IDEA: an 8-bit expedition game; the screen is a cartridge title card with a mountain you climb
+   PICTURE: pixel mountain canvas with a little hiker, camps, clouds, summit flag
+   COLOUR and TYPE: dusk teal ground, sand panels, red-orange accent; Press Start 2P titles, VT323 body
+   LAYOUT: mountain on top, HUD strip, question card, answer box, helper slots, judge log */
+:root{color-scheme:dark;--bg:#0f2e35;--deep:#0a1f24;--sand:#f2d0a4;--ink:#f7ecd9;--acc:#ff5a36;--gold:#ffd23f;--mint:#7fe0b0;--bad:#ff4f6d;--panel:#173f48;--line:#2a5d68}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:22px/1.25 VT323,ui-monospace,monospace;overflow-x:clip;background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 2px,transparent 2px 4px)}
+.wrap{max-width:980px;margin:0 auto;padding:16px max(3vw,12px) 40px}
+h1,h2,.px{font-family:"Press Start 2P",monospace;font-weight:400;letter-spacing:0}
+h1{font-size:clamp(20px,4vw,32px);margin:6px 0 4px;color:var(--gold);text-shadow:3px 3px 0 var(--acc),6px 6px 0 #000}
+.sub{color:var(--sand);margin:0 0 12px}
+.fig{position:relative;aspect-ratio:16/9;border:4px solid #000;box-shadow:0 0 0 4px var(--sand),8px 8px 0 4px #000;background:#000}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.hud{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:18px 0 10px}
+.stat{background:var(--deep);border:3px solid #000;padding:6px 10px}
+.stat b{display:block;font:12px "Press Start 2P",monospace;color:var(--sand);margin-bottom:6px}
+.stat span{font-size:28px;color:var(--ink)}
+.timer{height:14px;background:var(--deep);border:3px solid #000;margin-bottom:12px}
+.timer i{display:block;height:100%;background:var(--mint);width:100%}
+.card{background:var(--sand);color:#2a1a10;border:4px solid #000;box-shadow:6px 6px 0 #000;padding:14px 16px;margin-bottom:12px}
+.tag{display:inline-block;font:11px "Press Start 2P",monospace;background:var(--acc);color:#fff;padding:6px 8px;border:2px solid #000;margin-bottom:10px}
+.q{font:clamp(15px,2.6vw,20px)/1.5 "Press Start 2P",monospace;margin:0}
+form{display:flex;gap:8px;margin-bottom:12px}
+input[type=text]{flex:1;font:24px VT323,monospace;padding:8px 12px;background:var(--deep);color:var(--ink);border:3px solid #000;outline:none;min-height:48px}
+input[type=text]:focus{border-color:var(--gold)}
+button{font:12px/1.2 "Press Start 2P",monospace;background:var(--acc);color:#fff;border:3px solid #000;box-shadow:4px 4px 0 #000;padding:12px 14px;cursor:pointer;min-height:48px}
+button:hover{filter:brightness(1.1)}button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #000}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.ghost{background:var(--panel)}
+.helpers{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.helper{display:flex;align-items:center;gap:8px;background:var(--panel);text-transform:none}
+.helper.on{background:var(--gold);color:#2a1a10}
+.helper canvas{width:24px;height:24px;image-rendering:pixelated}
+.empty{color:#9fc3c9}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.log li{background:var(--deep);border-left:6px solid var(--mint);padding:6px 10px}
+.log li.no{border-color:var(--bad)}.log li.pu{border-color:var(--gold)}
+.log em{font-style:normal;color:var(--sand)}
+.menu{display:grid;gap:14px;margin-top:18px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--panel)}.chip.sel{background:var(--gold);color:#2a1a10}.chip.ai::after{content:" AI";color:var(--acc)}
+.sw{width:44px;padding:0;min-height:44px}.sw.sel{outline:3px solid var(--gold);outline-offset:2px}
+#mk input{flex:1;min-width:200px}
+.fig canvas{cursor:pointer}
+.note{color:#9fc3c9;font-size:19px}
+.big{font:clamp(22px,5vw,40px) "Press Start 2P",monospace;color:var(--gold);margin:8px 0}
+.hidden{display:none!important}
+.pop{animation:pop .35s steps(4)}@keyframes pop{0%{transform:scale(1.15)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}}
+@media(max-width:600px){.hud{grid-template-columns:repeat(2,minmax(0,1fr))}form{flex-wrap:wrap}form button{flex:1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>DEEP CUT SUMMIT</h1>
+<p class="sub">Name it. The more niche the answer, the higher you climb. Click your climber and the sky.</p>
+<div class="fig"><canvas id="cv" width="320" height="180" aria-label="Pixel mountain with your climber. Click the climber to make them jump and talk."></canvas></div>
+
+<section id="menu" class="menu">
+  <div><h2 class="px" style="font-size:13px;color:var(--sand)">Your climber</h2>
+    <div class="row"><input type="text" id="hname" maxlength="12" aria-label="Climber name" style="max-width:220px"><span id="hats" class="row"></span></div></div>
+  <div><h2 class="px" style="font-size:13px;color:var(--sand)">Expedition length</h2><div class="row" id="lens"></div></div>
+  <div><h2 class="px" style="font-size:13px;color:var(--sand)">Categories</h2><div class="row" id="cats"></div></div>
+  <div><h2 class="px" style="font-size:13px;color:var(--sand)">Make your own category</h2>
+    <form class="row" id="mk" style="margin:0"><input type="text" id="mkc" maxlength="40" placeholder="Type any category, like Taylor Swift songs" aria-label="Custom category"><button id="mkb">AI make it</button></form>
+    <p class="note" id="mknote">AI-made categories are written by AI on the spot and might be inaccurate, too hard, or a bit off-topic.</p></div>
+  <div class="row"><button id="start">Start climb</button></div>
+  <p class="note" id="judgeNote">Each answer is checked by an AI judge. It rates rarity 1 (everyone says it) to 10 (deep cut). Faster answers and streaks multiply your climb. Wrong answers make you slip.</p>
+  <p class="note" id="best"></p>
+</section>
+
+<section id="game" class="hidden">
+  <div class="hud">
+    <div class="stat"><b>Altitude</b><span id="alt">0 m</span></div>
+    <div class="stat"><b>Question</b><span id="qn">1/10</span></div>
+    <div class="stat"><b>Multiplier</b><span id="mul">x1.0</span></div>
+    <div class="stat"><b>Streak</b><span id="stk">0</span></div>
+  </div>
+  <div class="timer"><i id="bar"></i></div>
+  <div class="card"><span class="tag" id="cat">Animals</span><p class="q" id="q">Name a fish</p></div>
+  <form id="f"><input type="text" id="a" autocomplete="off" placeholder="Type your answer" aria-label="Your answer"><button id="send">Send</button><button type="button" class="ghost" id="skip">Skip</button></form>
+  <div class="helpers" id="helpers"></div>
+  <ul class="log" id="log"></ul>
+</section>
+
+<section id="end" class="hidden menu">
+  <p class="big" id="rank">Summit Legend</p>
+  <p id="endtxt"></p>
+  <ul class="log" id="tops"></ul>
+  <div class="row"><button id="again">Climb again</button></div>
+</section>
+</div>
+<script>
+{
+const CATS={
+Animals:["Name a fish","Name a bird","Name a dog breed","Name an insect","Name a reptile","Name an animal that lives in Australia","Name a dinosaur","Name a big cat","Name a sea creature that is not a fish","Name an animal with a shell","Name a horse breed","Name a type of shark","Name a nocturnal animal","Name a marsupial"],
+Geography:["Name a country in Africa","Name a capital city in Europe","Name a US state","Name a river","Name a mountain","Name an island","Name a desert","Name a country that starts with S","Name a city in Japan","Name a lake","Name a volcano","Name a landlocked country","Name a Canadian province or territory","Name a city in Texas"],
+Food:["Name a cheese","Name a fruit","Name a pasta shape","Name a spice","Name a type of bread","Name a vegetable","Name a candy bar","Name a soda brand","Name a type of sushi","Name a breakfast cereal","Name a dessert","Name a type of pepper","Name a nut","Name a dish from Mexico"],
+Science:["Name a chemical element","Name a planet or moon","Name a bone in the human body","Name a constellation","Name a gas","Name a famous scientist","Name a unit of measurement","Name a type of cloud","Name a rock or mineral","Name an organ in the human body","Name a type of tree","Name a gemstone","Name a subatomic particle","Name a disease"],
+Entertainment:["Name a video game console","Name a Pokemon","Name a superhero","Name a Disney movie","Name a board game","Name a cartoon character","Name a video game franchise","Name a musical instrument","Name a band","Name a sitcom","Name a Nintendo character","Name a card game","Name a movie villain","Name a Minecraft mob"],
+Sports:["Name an Olympic sport","Name an NBA team","Name a soccer club","Name a martial art","Name a famous athlete","Name a piece of sports equipment","Name an NFL team","Name a yoga pose","Name a chess opening","Name a winter sport","Name a tennis player","Name a skateboard trick","Name a swimming stroke","Name a sport played with a racket"],
+History:["Name a US president","Name an ancient civilization","Name a Greek god","Name a Roman emperor","Name a language","Name a famous painter","Name a Shakespeare play","Name a word that ends in -ology","Name a mythological creature","Name a famous inventor","Name an author","Name a castle","Name a war","Name an explorer"],
+Everyday:["Name a color","Name a tool","Name a kitchen appliance","Name a font","Name a car brand","Name a fabric","Name a type of hat","Name a flower","Name a shade of blue","Name a dance","Name a type of knot","Name a currency","Name a social media app","Name a programming language"]};
+const LENS=[10,25,50,75,100], LIMIT=20;
+const HELP={
+DJ:{name:"Double Jeopardy",info:"x2 climb, but a wrong answer slips 60 m",px:["..yyyy..",".y.yy.y.","y..yy..y","yyyyyyyy","y.y..y.y","y.y..y.y",".y.yy.y.","..yyyy.."],c:{y:"#ffd23f"}},
+TP:{name:"Triple Peak",info:"x3 if rarity is 6 or more, x0.5 if not",px:["...w....","..www...","..www.w.",".wwwwwww","wwwwwwww","wwwwwwww","........","........"],c:{w:"#f7ecd9"}},
+FZ:{name:"Freeze",info:"the timer stops for this question",px:["...b....","b..b..b.",".b.b.b..","..bbb...","bbbbbbb.","..bbb...",".b.b.b..","b..b..b."],c:{b:"#7fd3ff"}},
+RP:{name:"Rope",info:"a wrong answer won't slip or break your streak",px:["..oooo..",".o....o.","o......o","o......o",".o....o.","..oooo..","...o....","...oo..."],c:{o:"#c98a4b"}},
+SW:{name:"Second Wind",info:"one retry if your answer is wrong",px:["..gg....",".g..g...","g....g..","g.....g.","....gggg",".....gg.","......g.","........"],c:{g:"#7fe0b0"}}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let len=10, sel=new Set(Object.keys(CATS)), S=null, sample=null, judgeOK=true;
+if(window.claude&&claude.use) claude.use("sample").then(s=>{sample=s;}).catch(()=>{});
+function load(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+const aiCats=new Set(); const HATS=["#ff5a36","#7fe0b0","#7fd3ff","#ffd23f","#ff8ae2","#f7ecd9"];
+const hero=Object.assign({name:"Pip",hat:HATS[0]},load("np-hero")||{});
+const QUIPS=["Ready when you are!","Niche answers only.","I can see my house!","Rope? Never heard of it.","Is that a yak?","Deep cuts make deep climbs.","Snacks are in the backpack.","Higher! HIGHER!","Do not look down. Okay I looked.","Bet you know a weird one."];
+let jumpT=0, bubble=null, burst=[];
+function say(t,ms){ bubble={t:String(t).slice(0,28),until:performance.now()+(ms||1800)}; }
+function hop(){ jumpT=performance.now(); }
+function renderHero(){ $("hname").value=hero.name; $("hats").innerHTML=HATS.map(c=>`<button type="button" class="sw${c===hero.hat?" sel":""}" data-h="${c}" style="background:${c}" aria-label="Hat colour"></button>`).join(""); HC.h=hero.hat; }
+function renderMenu(){
+ renderHero();
+ $("lens").innerHTML=LENS.map(n=>`<button class="chip${n===len?" sel":""}" data-n="${n}">${n} Qs</button>`).join("");
+ $("cats").innerHTML=Object.keys(CATS).map(c=>`<button class="chip${sel.has(c)?" sel":""}${aiCats.has(c)?" ai":""}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
+ const b=load("np-best")||{}; const parts=LENS.filter(n=>b[n]).map(n=>`${n} Qs: ${b[n]} m`);
+ $("best").textContent=parts.length?"Best climbs: "+parts.join(" / "):"";
+}
+$("lens").onclick=e=>{const n=e.target.closest("[data-n]"); if(n){len=+n.dataset.n; renderMenu();}};
+$("cats").onclick=e=>{const c=e.target.closest("[data-c]"); if(!c) return; const k=c.dataset.c; if(sel.has(k)){ if(sel.size>1) sel.delete(k);} else sel.add(k); renderMenu();};
+$("hname").addEventListener("input",()=>{ hero.name=$("hname").value.trim()||"Pip"; save("np-hero",hero); });
+$("hats").onclick=e=>{ const b=e.target.closest("[data-h]"); if(!b) return; hero.hat=b.dataset.h; save("np-hero",hero); renderHero(); hop(); say("Fresh hat!"); };
+$("mk").addEventListener("submit",async e=>{ e.preventDefault(); const name=$("mkc").value.trim(); if(!name) return;
+ if(!sample||!judgeOK){ $("mknote").textContent="Custom categories need the AI, which isn't available here. Open the game in Claude to use them."; return; }
+ $("mkb").disabled=true; $("mknote").textContent=`AI is writing questions for "${name}"...`;
+ try{ const r=await sample.json(`Write 14 trivia prompts for a game category called "${name}". Each prompt must start with "Name a" or "Name an" and have many correct answers, from very common to very niche. Keep them about the category. Reply with only a JSON array of 14 strings.`,{modelTier:"quick"});
+  const list=(Array.isArray(r)?r:[]).map(s=>String(s).trim()).filter(s=>/^name\s/i.test(s)&&s.length<90).slice(0,14);
+  if(list.length<3) throw new Error("few");
+  const key=name.slice(0,24); CATS[key]=list; aiCats.add(key); sel.add(key); $("mkc").value="";
+  $("mknote").textContent=`Made "${key}" with ${list.length} questions, like "${list[0]}". AI-made categories might be inaccurate, too hard, or a bit off-topic.`; renderMenu(); hop(); say("New territory!");
+ }catch(err){ $("mknote").textContent=err&&err.code==="not_granted"?"The AI wasn't allowed, so the custom category couldn't be made.":"The AI couldn't make that category. Try wording it differently."; if(err&&err.code==="not_granted") judgeOK=false; }
+ $("mkb").disabled=false; });
+document.addEventListener("keydown",e=>{ if(!S||$("game").classList.contains("hidden")||!/^[1-3]$/.test(e.key)||!e.altKey) return; const b=$("helpers").querySelectorAll(".helper")[+e.key-1]; if(b){ e.preventDefault(); b.click(); } });
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function deck(n){ const pool=[]; for(const c of sel) for(const q of CATS[c]) pool.push({c,q}); let out=[]; while(out.length<n) out=out.concat(shuffle(pool.slice())); return out.slice(0,n); }
+function iconCanvas(k){ const h=HELP[k]; const cv=document.createElement("canvas"); cv.width=8; cv.height=8; const g=cv.getContext("2d"); h.px.forEach((r,y)=>[...r].forEach((ch,x)=>{ if(h.c[ch]){g.fillStyle=h.c[ch]; g.fillRect(x,y,1,1);} })); return cv; }
+function start(){
+ say(`${hero.name}: Let's climb!`); hop();
+ S={qs:deck(len),i:0,alt:0,shown:0,streak:0,used:new Set(),helpers:[],active:null,retry:false,best:[],summit:len*150,t:LIMIT,busy:false,correct:0};
+ $("menu").classList.add("hidden"); $("end").classList.add("hidden"); $("game").classList.remove("hidden"); $("log").innerHTML="";
+ grant(); nextQ(true);
+}
+function grant(){ if(S.helpers.length>=3) return; const ks=Object.keys(HELP); const k=ks[Math.floor(Math.random()*ks.length)]; S.helpers.push(k); logLine(`Found a helper: ${HELP[k].name} (${HELP[k].info})`,"pu"); renderHelpers(); }
+function renderHelpers(){
+ const box=$("helpers"); box.innerHTML=""; if(!S.helpers.length){ box.innerHTML='<span class="empty">No helpers yet. You get one every 3 questions, and sometimes from a supply crate.</span>'; return; }
+ S.helpers.forEach((k,i)=>{ const b=document.createElement("button"); b.type="button"; b.className="helper"+(S.active&&S.active.i===i?" on":""); b.title=HELP[k].info; b.appendChild(iconCanvas(k)); const s=document.createElement("span"); s.textContent=HELP[k].name; b.appendChild(s);
+  b.onclick=()=>{ if(S.busy) return; S.active=(S.active&&S.active.i===i)?null:{i,k}; renderHelpers(); updHud(); $("a").focus(); }; box.appendChild(b); });
+}
+function mult(){ let m=1+0.25*Math.floor(S.streak/2); m=Math.min(m,3); return m; }
+function updHud(){ $("alt").textContent=Math.round(S.alt)+" m"; $("qn").textContent=`${Math.min(S.i+1,S.qs.length)}/${S.qs.length}`; let m=mult(); let extra=S.active?(S.active.k==="DJ"?" x2":S.active.k==="TP"?" x3?":""):""; $("mul").textContent="x"+m.toFixed(2).replace(/0$/,"")+extra; $("stk").textContent=S.streak; }
+function nextQ(first){
+ if(!first){ S.i++; if(S.i%3===0) grant(); else if(Math.random()<0.15){ logLine("Supply crate on the trail!","pu"); grant(); } }
+ if(S.i>=S.qs.length) return finish();
+ const q=S.qs[S.i]; $("cat").textContent=aiCats.has(q.c)?q.c+" (AI-made, may be inaccurate)":q.c; $("q").textContent=q.q; $("q").parentElement.classList.remove("pop"); void $("q").offsetWidth; $("q").parentElement.classList.add("pop");
+ S.t=LIMIT; S.retry=false; S.busy=false; $("a").value=""; $("a").disabled=false; $("send").disabled=false; $("skip").disabled=false; $("a").focus(); updHud();
+}
+function logLine(html,cls){ const li=document.createElement("li"); if(cls) li.className=cls; li.innerHTML=html; $("log").prepend(li); while($("log").children.length>8) $("log").lastChild.remove(); }
+async function judge(q,a){
+ if(sample&&judgeOK){
+  const p=`You judge answers in a trivia climbing game.\nPrompt: "${q}"\nPlayer answer: "${a}"\nDecide if the answer truly fits the prompt. Allow small spelling mistakes. Reject jokes, made-up things, or things that do not fit.\nIf it fits, rate how rare or niche it is compared with what typical players would say: 1 = the most obvious answer, 5 = solid but less common, 10 = deep expert knowledge.\nReply with only JSON: {"valid": true or false, "rarity": number 1-10, "name": "correctly spelled answer", "why": "under 12 words"}`;
+  try{ const r=await sample.json(p,{modelTier:"quick"}); return {valid:!!r.valid,rarity:Math.max(1,Math.min(10,Math.round(+r.rarity||1))),name:String(r.name||a),why:String(r.why||"")}; }
+  catch(e){ if(e&&e.code==="not_granted"){ judgeOK=false; } else return {valid:false,rarity:1,name:a,why:"The judge could not answer, so this one counts as a miss.",err:true}; }
+ }
+ return {valid:/[a-z]{2}/i.test(a),rarity:Math.max(1,Math.min(10,Math.round(a.replace(/\s/g,"").length/2))),name:a,why:"Practice judge: the AI judge is not available here, so only length counts.",practice:true};
+}
+async function submit(ans){
+ if(S.busy) return; S.busy=true; $("a").disabled=true; $("send").disabled=true; $("skip").disabled=true;
+ const q=S.qs[S.i], tLeft=S.t, act=S.active, k=act?act.k:null;
+ let res;
+ if(ans===null) res={valid:false,rarity:0,name:"(skipped)",why:"Skipped."};
+ else { const key=ans.trim().toLowerCase(); if(S.used.has(q.q+"|"+key)) res={valid:false,rarity:0,name:ans,why:"Already used on this prompt."}; else { logLine(`<em>Judging</em> ${esc(ans)}...`); res=await judge(q.q,ans); $("log").firstChild.remove(); } }
+ if(!res.valid&&k==="SW"&&ans!==null&&!S.retry){ S.retry=true; logLine(`${esc(res.name)}: not accepted. <em>Second Wind</em> gives you one more try.`,"no"); useHelper(); S.busy=false; $("a").disabled=false; $("send").disabled=false; $("skip").disabled=false; $("a").value=""; $("a").focus(); return; }
+ if(res.valid){
+  S.used.add(q.q+"|"+res.name.trim().toLowerCase()); S.used.add(q.q+"|"+ans.trim().toLowerCase());
+  const speed=1+(k==="FZ"?1:tLeft/LIMIT); let m=mult(); let hm=1;
+  if(k==="DJ") hm=2; if(k==="TP") hm=res.rarity>=6?3:0.5;
+  const gain=Math.round(Math.pow(res.rarity,1.6)*8*speed*m*hm);
+  S.alt+=gain; S.streak++; S.correct++; S.best.push({q:q.q,name:res.name,r:res.rarity,gain});
+  hop(); say(res.rarity>=8?"DEEP CUT!!":res.rarity>=5?"Nice pick!":"Classic. Up we go.");
+  logLine(`<b>${esc(res.name)}</b> <em>rarity ${res.rarity}/10</em> +${gain} m <em>(speed x${speed.toFixed(2)}, streak x${m.toFixed(2)}${hm!==1?", helper x"+hm:""})</em><br>${esc(res.why)}`);
+ } else {
+  say(k==="RP"?"Phew, the rope!":"Whoa! Slipping!");
+  let slip=k==="RP"?0:(k==="DJ"?60:20); slip=Math.min(slip,S.alt); S.alt-=slip; if(k!=="RP") S.streak=0;
+  logLine(`<b>${esc(res.name)}</b> ${res.err?"":"not accepted."} ${slip?`Slipped ${slip} m.`:k==="RP"?"The rope held you.":""}<br>${esc(res.why)}`,"no");
+ }
+ if(k) useHelper(); updHud(); setTimeout(()=>nextQ(false),450);
+}
+function useHelper(){ if(!S.active) return; S.helpers.splice(S.active.i,1); S.active=null; renderHelpers(); }
+$("f").addEventListener("submit",e=>{ e.preventDefault(); const v=$("a").value.trim(); if(v) submit(v); });
+$("skip").onclick=()=>submit(null);
+$("start").onclick=start; $("again").onclick=()=>{ $("end").classList.add("hidden"); $("menu").classList.remove("hidden"); renderMenu(); S=null; };
+function finish(){
+ $("game").classList.add("hidden"); $("end").classList.remove("hidden");
+ const pct=S.alt/S.summit; const rank=pct>=1.5?"Sky Walker":pct>=1?"Summit Legend":pct>=.75?"Peak Bagger":pct>=.5?"Ridge Runner":pct>=.25?"Trail Rat":"Base Camp Tourist";
+ $("rank").textContent=rank; $("endtxt").textContent=`You climbed ${Math.round(S.alt)} m of a ${S.summit} m peak with ${S.correct} of ${S.qs.length} answers accepted.`;
+ const tops=S.best.sort((a,b)=>b.gain-a.gain).slice(0,5); $("tops").innerHTML=tops.length?tops.map(t=>`<li><b>${esc(t.name)}</b> for "${esc(t.q)}" <em>rarity ${t.r}, +${t.gain} m</em></li>`).join(""):'<li class="no">No answers made it up the mountain this time.</li>';
+ const b=load("np-best")||{}; if(!b[len]||S.alt>b[len]){ b[len]=Math.round(S.alt); save("np-best",b); }
+}
+setInterval(()=>{ if(!S||S.busy||$("game").classList.contains("hidden")) return; if(S.active&&S.active.k==="FZ"){ $("bar").style.background="#7fd3ff"; return; } S.t-=0.1; $("bar").style.background=S.t<5?"var(--bad)":"var(--mint)"; $("bar").style.width=Math.max(0,S.t/LIMIT*100)+"%"; if(S.t<=0){ const v=$("a").value.trim(); submit(v||null); } },100);
+// ---- pixel mountain ----
+const cv=$("cv"), g=cv.getContext("2d"); g.imageSmoothingEnabled=false;
+let seed=7; const R=()=>{seed=(seed*16807)%2147483647; return seed/2147483647;};
+const ridge=[]; for(let x=0;x<=320;x+=4){ const d=Math.abs(x-176)/176; ridge.push([x,Math.round(28+d*d*110+R()*6+(d>.6?R()*8:0))]); }
+const far=[]; for(let x=0;x<=320;x+=6) far.push([x,Math.round(95+Math.sin(x/23)*12+R()*8)]);
+const path=[]; for(let i=0;i<=9;i++){ const y=166-i*14.5; const w=(1-i/9)*120; path.push([176+(i%2?w*.55:-w*.55),y]); } path.push([176,30]);
+const seg=[]; let tot=0; for(let i=1;i<path.length;i++){ const l=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]); seg.push(l); tot+=l; }
+function along(f){ let d=f*tot; for(let i=0;i<seg.length;i++){ if(d<=seg[i]){ const t=d/seg[i]; return [path[i][0]+(path[i+1][0]-path[i][0])*t, path[i][1]+(path[i+1][1]-path[i][1])*t]; } d-=seg[i]; } return path[path.length-1]; }
+const stars=Array.from({length:40},()=>[Math.floor(R()*320),Math.floor(R()*70)]);
+const clouds=Array.from({length:5},(_,i)=>({x:R()*320,y:20+R()*50,w:18+Math.floor(R()*24),v:.05+R()*.08}));
+const HIKER=["..hhh...",".hhhhh..","..sss...","..sss...",".rrrr.b.","rrrrr.bb",".rrrr.b.","..ppp...","..p.p...",".kk.kk.."], HC={h:"#ff5a36",s:"#f2c49b",r:"#ffd23f",b:"#6b3e26",p:"#2b4c7e",k:"#111"};
+function hiker(x,y,bob){ HIKER.forEach((r,j)=>[...r].forEach((c,i)=>{ if(HC[c]){ g.fillStyle=HC[c]; g.fillRect(Math.round(x-4+i),Math.round(y-10+j+bob),1,1);} })); }
+function flag(x,y,col){ g.fillStyle="#2a1a10"; g.fillRect(x,y-9,1,9); g.fillStyle=col; g.fillRect(x+1,y-9,5,3); }
+function fillPoly(pts,base,col){ g.fillStyle=col; for(let i=0;i<pts.length-1;i++){ const [x0,y0]=pts[i],[x1,y1]=pts[i+1]; for(let x=x0;x<x1;x++){ const y=Math.round(y0+(y1-y0)*(x-x0)/(x1-x0)); g.fillRect(x,y,1,base-y);} } }
+let frame=0;
+function draw(){
+ frame++; const sky=["#0a1f24","#0f2e35","#174450","#2b5e66","#5e7f70","#c9845a","#e8743b"]; sky.forEach((c,i)=>{ g.fillStyle=c; g.fillRect(0,i*18,320,18); if(i<sky.length-1) for(let x=(i%2)*2;x<320;x+=4){ g.fillStyle=sky[i+1]; g.fillRect(x,i*18+16,2,2);} });
+ stars.forEach(([x,y],i)=>{ if((frame>>4)+i&3){ g.fillStyle="#f7ecd9"; g.fillRect(x,y,1,1);} });
+ g.fillStyle="#ffd23f"; for(let y=-6;y<=6;y++){ const w=Math.round(Math.sqrt(36-y*y)); g.fillRect(262-w,112+y,w*2,1); }
+ fillPoly(far,180,"#1d3f47");
+ clouds.forEach(c=>{ c.x+=c.v; if(c.x>330) c.x=-c.w; g.fillStyle="#d8e6e0"; g.fillRect(Math.round(c.x),Math.round(c.y),c.w,3); g.fillRect(Math.round(c.x)+4,Math.round(c.y)-2,c.w-8,2); });
+ fillPoly(ridge,180,"#3d4f5c");
+ for(const [x,y] of ridge){ if(x<176){ g.fillStyle="#56697a"; g.fillRect(x,y,4,Math.max(0,(180-y)*.35)); } if(y<62){ g.fillStyle="#f7ecd9"; g.fillRect(x,y,4,Math.max(2,Math.round((62-y)*.7)+2)); } }
+ g.fillStyle="#24343d"; g.fillRect(0,170,320,10);
+ g.fillStyle="#c98a4b"; for(let f=0;f<=1;f+=.012){ const [x,y]=along(f); g.fillRect(Math.round(x),Math.round(y),1,1); }
+ const summit=S?S.summit:1500; [.25,.5,.75].forEach((f,i)=>{ const [x,y]=along(f); flag(Math.round(x)+2,Math.round(y),"#7fe0b0"); });
+ const [sx,sy]=along(1); flag(Math.round(sx),Math.round(sy)-2,"#ff5a36");
+ g.font="8px monospace";
+ if(S){ S.shown+=(S.alt-S.shown)*.05; }
+ const shown=S?S.shown:0, f=Math.min(1,shown/summit); const [hx,hy0]=along(f); const jt=(performance.now()-jumpT)/450; const jy=jt<1?Math.round(-Math.sin(jt*Math.PI)*9):0; const hy=hy0+jy; heroXY=[hx,hy]; hiker(hx,hy,jt<1?0:(frame>>3)%2);
+ g.font="8px monospace"; const nm=hero.name; const nw=Math.round(g.measureText(nm).width)+4; g.fillStyle="rgba(0,0,0,.6)"; g.fillRect(Math.round(hx-nw/2),Math.round(hy+2),nw,9); g.fillStyle="#f7ecd9"; g.fillText(nm,Math.round(hx-nw/2)+2,Math.round(hy+9));
+ if(bubble&&performance.now()<bubble.until){ const w=Math.round(g.measureText(bubble.t).width)+8; let bx=Math.round(Math.min(316-w,Math.max(4,hx-w/2))), by=Math.round(Math.max(18,hy-26)); g.fillStyle="#000"; g.fillRect(bx-1,by-1,w+2,13); g.fillStyle="#f7ecd9"; g.fillRect(bx,by,w,11); g.fillRect(Math.round(hx)-1,by+11,3,3); g.fillStyle="#2a1a10"; g.fillText(bubble.t,bx+4,by+8); }
+ burst=burst.filter(p=>p.l>0); burst.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; p.vy+=.06; p.l--; g.fillStyle=p.c; g.fillRect(Math.round(p.x),Math.round(p.y),1,1); });
+ g.fillStyle="#000"; g.fillRect(4,4,92,12); g.fillStyle="#ffd23f"; g.fillText(`${Math.round(shown)}/${summit}m`,7,13);
+ if(S&&shown>summit){ g.fillStyle="#7fe0b0"; g.fillText("ABOVE THE CLOUDS",112,13); }
+ requestAnimationFrame(draw);
+}
+let heroXY=[0,0];
+cv.addEventListener("click",e=>{ const r=cv.getBoundingClientRect(); const x=(e.clientX-r.left)/r.width*320, y=(e.clientY-r.top)/r.height*180;
+ if(Math.abs(x-heroXY[0])<10&&y>heroXY[1]-14&&y<heroXY[1]+12){ hop(); say(`${hero.name}: ${QUIPS[Math.floor(Math.random()*QUIPS.length)]}`,2200); for(let i=0;i<14;i++) burst.push({x:heroXY[0],y:heroXY[1]-5,vx:(Math.random()-.5)*2,vy:-Math.random()*2,l:40,c:hero.hat}); return; }
+ const cols=["#ffd23f","#ff5a36","#7fe0b0","#f7ecd9","#7fd3ff"]; for(let i=0;i<24;i++){ const a=Math.random()*Math.PI*2, s=.5+Math.random()*1.6; burst.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-.6,l:35+Math.random()*25,c:cols[i%cols.length]}); } });
+renderMenu(); draw(); setTimeout(()=>say(`${hero.name}: Click me!`,2600),600);
+}
+</script>
+</body>
+</html>
