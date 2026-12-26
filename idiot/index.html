@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>You are an idiot!</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#fff;touch-action:manipulation;user-select:none;-webkit-user-select:none;font-family:Arial,sans-serif}
+.w{position:absolute;left:0;top:0;width:210px;border:2px solid #0a5bd3;border-radius:6px;overflow:hidden;background:#fff;color:#000;text-align:center;box-shadow:0 3px 10px #0006}
+.w.b{background:#000;color:#fff}
+.t{background:#0a5bd3;color:#fff;font-size:13px;padding:7px 8px;display:flex;justify-content:space-between}
+.m{font-size:23px;font-weight:bold;padding:12px 4px 4px}.s{font-size:38px;line-height:1.1}
+button{font-size:17px;padding:8px 34px;margin:8px 0 12px}
+</style></head><body>
+<audio id="a" loop preload="auto" src="https://archive.org/download/you-are-an-idiot_202112/you-are-an-idiot.mp3"></audio>
+<script>
+const a=document.getElementById('a'),wins=[],MAX=40;let dark=false;
+const play=()=>{if(a.paused)a.play().catch(()=>{})};
+function add(){
+  if(wins.length>=MAX)return;
+  const e=document.createElement('div');e.className='w'+(dark?' b':'');
+  e.innerHTML='<div class="t"><span>You are an idiot!</span><b>X</b></div><div class="m">You are an idiot!</div><div class="s">&#9786;&#65038;&#9786;&#65038;&#9786;&#65038;</div><button>OK</button>';
+  document.body.append(e);
+  const v=()=>(2+Math.random()*2)*(Math.random()<.5?-1:1);
+  const w={e,x:Math.random()*Math.max(0,innerWidth-e.offsetWidth),y:Math.random()*Math.max(0,innerHeight-e.offsetHeight),dx:v(),dy:v()};
+  wins.push(w);
+  e.onclick=()=>{play();if(navigator.vibrate)navigator.vibrate(150);wins.splice(wins.indexOf(w),1);e.remove();add();add()};
+}
+function step(){
+  for(const w of wins){
+    const mx=Math.max(0,innerWidth-w.e.offsetWidth),my=Math.max(0,innerHeight-w.e.offsetHeight);
+    w.x+=w.dx;w.y+=w.dy;
+    if(w.x<0||w.x>mx){w.dx*=-1;w.x=Math.min(mx,Math.max(0,w.x))}
+    if(w.y<0||w.y>my){w.dy*=-1;w.y=Math.min(my,Math.max(0,w.y))}
+    w.e.style.transform=`translate(${w.x}px,${w.y}px)`;
+  }
+  requestAnimationFrame(step);
+}
+setInterval(()=>{dark=!dark;for(const w of wins)w.e.classList.toggle('b',dark)},750);
+document.addEventListener('click',play);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)a.pause()});
+add();step();play();
+</script></body></html>
